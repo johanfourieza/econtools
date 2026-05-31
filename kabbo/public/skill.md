@@ -1,118 +1,137 @@
 ---
 name: kabbo
-description: Manage your academic publication pipeline via the Kabbo MCP server. List, search, create, update, and analyse publications. Track stalled papers, set reminders, export BibTeX, and review team progress.
+description: Manage your academic publication pipeline via the Kabbo MCP server. List, search, create, update, move, and analyse publications; track stalled papers and reminders; export/import BibTeX; sync papers from GitHub and Overleaf; review team progress.
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 user-invocable: true
 ---
 
 # Kabbo — Publication Pipeline Skill
 
-Kabbo is an academic publication pipeline tracker at https://kabbo.app. This
-skill connects to the Kabbo MCP server, which exposes 16 tools for managing
-publications through seven stages: Idea, Draft, Submitted, Revise & Resubmit,
-Resubmitted, Accepted, Published.
+Kabbo (https://kabbo.app) tracks academic papers through seven stages:
+**Idea → Draft → Submitted → Revise & Resubmit → Resubmitted → Accepted →
+Published.** This skill drives the Kabbo MCP server.
 
-## MCP connection
+## Connection
 
-The Kabbo MCP server should already be configured in your Claude Code settings.
-If not, add this to `~/.claude/settings.json` (replace YOUR_API_KEY):
+If you installed the **Kabbo plugin** (`/plugin install kabbo@econtools`), the
+MCP server is already configured — you were prompted for your API key at install.
+
+Otherwise add this to `~/.claude/settings.json` (replace YOUR_API_KEY):
 
 ```json
 {
   "mcpServers": {
     "kabbo": {
-      "type": "url",
+      "type": "http",
       "url": "https://jydnsbaztvmjkebhmoia.supabase.co/functions/v1/mcp-server?api_key=YOUR_API_KEY"
     }
   }
 }
 ```
 
-Generate an API key at https://kabbo.app (Settings > Developer > Create Key).
+Generate a key at kabbo.app → **Settings → Developer → Create Key**.
 
-## Available tools
+## Slash commands (plugin)
+
+- `/kabbo:status` — quick pipeline overview.
+- `/kabbo:sync` — read the current git repo and create/update its Kabbo card.
+- `/kabbo:init` — scaffold a `.kabbo.yaml` for the current repo.
+- `/kabbo:install-hooks` — install a local git hook (for repos not on the GitHub App).
+
+## Tools
 
 ### Core CRUD
-- **list_publications** — List all publications with optional `query`, `stage`, `limit`, `offset`
-- **get_publication** — Get a single publication by `id`
-- **create_publication** — Create a publication (title required, stage defaults to "idea")
-- **update_publication** — Update any field on a publication by `id`
-- **move_stage** — Move a publication to a new stage by `id` and `stage`
-- **delete_publication** — Soft-delete (bin) a publication by `id`
+- **list_publications** — list with optional `query`, `stage`, `limit`, `offset`
+- **get_publication** — one by `id`
+- **create_publication** — create (title required; stage defaults to "idea"; upserts by title)
+- **update_publication** — update any field by `id`
+- **move_stage** — move to a new `stage` by `id`
+- **delete_publication** — soft-delete (bin) by `id`
 
 ### Analytics & insights
-- **get_pipeline_summary** — Counts by stage, stalled papers (30+ days), recently updated
-- **get_stalled_papers** — Papers inactive for N days (default 30), sorted by staleness
-- **get_analytics** — Publication velocity, avg time per stage, breakdowns by author/theme/grant/year
-- **get_activity_log** — Recent activity from all sources (web, API, MCP, webhook) with date filtering
+- **get_pipeline_summary** — counts by stage, stalled (30+ days), recently updated
+- **get_stalled_papers** — papers inactive for N days (default 30)
+- **get_analytics** — velocity, avg time per stage, breakdowns by author/theme/grant/year/output_type
+- **get_activity_log** — recent activity from all sources (web, api, mcp, webhook, github_app)
 
 ### Search & batch
-- **search_publications** — Multi-field search across title, authors, notes, themes, grants, year
-- **bulk_update** — Update multiple publications at once with an array of {id, ...updates}
+- **search_publications** — multi-field search (title, authors, notes, themes, grants, year)
+- **bulk_update** — array of `{id, ...updates}`
 
-### Reminders
-- **manage_reminders** — CRUD on reminders: action "list", "create", "complete", or "delete"
+### Integration & workflow
+- **list_connected_repos** — GitHub App installations + repos linked to your account
+- **link_repo** — attach a `github_repo` and/or `overleaf_url` to a publication
+- **get_writing_progress** — LaTeX word-count history for a paper (writing momentum)
+- **set_target_journal** — set the intended journal
+- **import_bibtex** — create publications from a BibTeX string
+- **manage_related_papers** — list/add/remove related papers
+- **manage_data_sources** — list/add/remove data sources
 
-### Team
-- **get_team_summary** — Team pipeline: member count, papers by stage per member, stalled papers
+### Reminders, team, export, notes
+- **manage_reminders** — `action`: list | create | complete | delete
+- **get_team_summary** — per-member pipeline (needs `team_id`)
+- **export_bibtex** — BibTeX for selected/all publications (filter by stage/year/ids)
+- **add_note** — append a timestamped note without overwriting
 
-### Export
-- **export_bibtex** — Generate BibTeX entries filtered by stage, year, or specific IDs
+## Resources (read as context)
 
-### Notes
-- **add_note** — Append a timestamped note to a publication without overwriting existing notes
+- `kabbo://pipeline/summary` · `kabbo://publications` ·
+  `kabbo://publication/{id}` · `kabbo://activity/recent`
+
+## Prompts (slash commands in Claude Code)
+
+`morning_checkin` · `weekly_review` · `annual_report` (arg: year) ·
+`submission_prep` (arg: title) · `stalled_triage`
+
+## GitHub integration (recommended: the Kabbo App)
+
+Install the **Kabbo GitHub App** once (kabbo.app → Settings → Developer →
+Connect GitHub), pick your repos, and the pipeline updates itself:
+
+- **push** → matches the card (by repo, then title), applies `.kabbo.yaml`,
+  and records a LaTeX word count for writing momentum;
+- a **`[stage:xxx]`** tag in a commit message moves the card,
+  e.g. `git commit -m "Submitted to AER [stage:submitted]"`;
+- a published **release** named/tagged as a stage moves the card;
+- a repo with a `.kabbo.yaml` is **auto-imported** as a card on install.
+
+### `.kabbo.yaml`
+
+```yaml
+title: "My Paper Title"
+stage: draft        # idea | draft | submitted | revise_resubmit | resubmitted | accepted | published
+authors:
+  - Alice Smith
+  - Bob Jones
+themes:
+  - colonial economic history
+output_type: journal
+target_year: 2026
+target_journal: "Journal of Economic History"
+overleaf_url: "https://www.overleaf.com/project/abc123"
+```
+
+## Overleaf
+
+Kabbo tracks Overleaf through GitHub: in Overleaf use **Menu → Sync → GitHub**
+to link your project to a repo, then install the Kabbo GitHub App on that repo.
+Edits you push from Overleaf flow into Kabbo, word count and all. Put your
+project URL in `.kabbo.yaml` as `overleaf_url` so the card deep-links back.
 
 ## Common workflows
 
-### Morning check-in
-"How's my pipeline looking?"
-Uses: get_pipeline_summary
-
-### Weekly review
-"What changed in my pipeline this week?"
-Uses: get_activity_log (days: 7)
-
-### Find stalled work
-"Which papers have been stuck longest?"
-Uses: get_stalled_papers
-
-### Annual review prep
-"How many papers did I publish this year vs last year?"
-Uses: get_analytics
-
-### Team oversight
-"How are my students' papers progressing?"
-Uses: get_team_summary (team_id required)
-
-### Search
-"Find all papers about colonial wages"
-Uses: search_publications (query: "colonial wages")
-
-### Batch operations
-"Add grant NRF-2026 to all my submitted papers"
-Uses: list_publications (stage: "submitted"), then bulk_update with grant added
-
-### Set a reminder
-"Remind me to resubmit by June 15"
-Uses: manage_reminders (action: "create", title: "Resubmit", due_date: "2026-06-15")
-
-### Export citations
-"Give me BibTeX for all published papers since 2024"
-Uses: export_bibtex (stage: "published", year: 2024)
-
-### Add a note
-"Note on the climate paper: reviewer 2 wants robustness checks"
-Uses: search_publications to find the paper, then add_note with the text
+- **Morning check-in** → `get_pipeline_summary`
+- **Weekly review** → `get_activity_log` (days: 7) + `get_pipeline_summary`
+- **Find stalled work** → `get_stalled_papers`
+- **Annual review** → `get_analytics` + `export_bibtex`
+- **Import a CV/BibTeX** → `import_bibtex`
+- **Batch tag** → `list_publications` then `bulk_update`
+- **Set a reminder** → `manage_reminders` (action: create, due_date ISO)
+- **Team oversight** → `get_team_summary` (team_id required)
 
 ## Tips
 
-- Always search by title before creating a new publication to avoid duplicates
-- The `create_publication` endpoint does upsert: if a publication with the same title exists, it updates instead of duplicating
-- Stage names use underscores: `revise_resubmit`, not `revise-resubmit`. Common aliases (r&r, wip, in-review) are accepted
-- `get_pipeline_summary` is the best single-call overview of your entire pipeline
-- `add_note` timestamps and appends; it never overwrites existing notes
-- For team operations, you need the team UUID — ask the user or use the Kabbo web UI to find it
-
-## Valid stages
-
-idea, draft, submitted, revise_resubmit, resubmitted, accepted, published
+- Search by title before creating — `create_publication` upserts by title.
+- Stage names use underscores: `revise_resubmit`. Aliases accepted: r&r, wip, in-review, forthcoming.
+- `get_pipeline_summary` is the best single-call overview.
+- For team operations you need the team UUID (from the Kabbo web UI).

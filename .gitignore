@@ -12,6 +12,7 @@
 
 !/.gitignore
 !/README.md
+!/LICENSE.md
 !/.claude-plugin/
 !/diebolt/
 !/kabbo/

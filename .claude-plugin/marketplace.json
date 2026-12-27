@@ -10,8 +10,7 @@
       "name": "kabbo",
       "source": "./kabbo/plugin",
       "description": "Manage your academic publication pipeline from Claude Code — list, search, create, move, analyse, export, and track reminders via the Kabbo MCP server.",
-      "homepage": "https://kabbo.app",
-      "license": "MIT"
+      "homepage": "https://kabbo.app"
     }
   ]
 }

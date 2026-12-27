@@ -5,7 +5,6 @@
   "author": { "name": "Johan Fourie", "email": "johanf@sun.ac.za" },
   "homepage": "https://kabbo.app",
   "repository": "https://github.com/johanfourieza/econtools",
-  "license": "MIT",
   "keywords": ["academic", "publications", "research", "pipeline", "bibtex", "mcp"],
   "userConfig": {
     "api_key": {

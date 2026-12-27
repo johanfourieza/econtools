@@ -115,4 +115,4 @@ Regenerate it from source with `node brand/generate.mjs` and open
 
 ## License
 
-Free to use. No monetization planned.
+Kabbo is free to use, with no monetization planned. The code in this folder is not covered by the MIT licence that applies to the rest of the repository.

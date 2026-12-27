@@ -39,4 +39,4 @@ The `tyler/` folder contains:
 
 ## License
 
-MIT
+MIT for everything in this repository except the `kabbo/` folder, which is not covered by the MIT licence.
